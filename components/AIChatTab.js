@@ -281,56 +281,6 @@ export default function AIChatTab({ meta }) {
 
   return (
     <div className="tab-content chat-tab">
-      {/* Key management panel */}
-      <div className={`chat-settings-bar ${showKeyPanel ? 'expanded' : ''}`}>
-        <div className="chat-settings-header" onClick={() => setShowKeyPanel(!showKeyPanel)}>
-          <div className="chat-settings-title">
-            <span>⚙️</span> Налаштування Groq API {apiKeyStatus === 'missing' ? '(Потрібен ключ)' : '(Підключено)'}
-          </div>
-          <button type="button" className="chat-settings-toggle">
-            {showKeyPanel ? 'Сховати' : 'Показати'}
-          </button>
-        </div>
-        
-        {showKeyPanel && (
-          <div className="chat-settings-body">
-            <p className="chat-settings-desc">
-              Для роботи ІІ-аналітика використовується безкоштовний сервіс Groq. 
-              Ви можете вставити свій особистий ключ, щоб не залежати від лімітів сервера.
-            </p>
-            <div className="chat-settings-input-group">
-              <input
-                type="password"
-                className="control-input chat-key-input"
-                placeholder="gsk_..."
-                value={apiKey}
-                onChange={(e) => setApiKey(e.target.value)}
-              />
-              <button
-                type="button"
-                className="btn-group-item active"
-                onClick={() => saveCustomApiKey(apiKey)}
-              >
-                Зберегти
-              </button>
-              {apiKey && (
-                <button
-                  type="button"
-                  className="btn-group-item"
-                  style={{ background: 'var(--color-danger-dim)', color: 'var(--color-danger)' }}
-                  onClick={() => saveCustomApiKey('')}
-                >
-                  Скинути
-                </button>
-              )}
-            </div>
-            <span className="chat-settings-hint">
-              Ключ зберігається лише у вашому браузері (localStorage). Отримати його можна на <a href="https://console.groq.com" target="_blank" rel="noopener noreferrer">console.groq.com</a>.
-            </span>
-          </div>
-        )}
-      </div>
-
       {/* Messages area */}
       <div className="chat-message-list">
         {messages.map((msg, index) => (
@@ -347,19 +297,6 @@ export default function AIChatTab({ meta }) {
             </div>
           </div>
         ))}
-        {loading && messages[messages.length - 1]?.content === '' && (
-          <div className="chat-bubble-container assistant">
-            <div className="chat-avatar">🤖</div>
-            <div className="chat-bubble-wrapper">
-              <div className="chat-bubble-header">ІІ-Аналітик</div>
-              <div className="chat-bubble">
-                <span className="chat-typing-dots">
-                  <span>.</span><span>.</span><span>.</span>
-                </span>
-              </div>
-            </div>
-          </div>
-        )}
         <div ref={messagesEndRef} />
       </div>
 
