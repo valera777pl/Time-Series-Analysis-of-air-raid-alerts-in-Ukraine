@@ -1,36 +1,81 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 🛡️ Air Raid Alert Analytics & AI Analyst 🇺🇦
 
-## Getting Started
+Інтерактивний дашборд для глибокого часового аналізу **129,767 повітряних тривог** в Україні з вбудованим **ІІ-Аналітиком** на базі Groq API (Llama 3.3 70B) для розрахунку прогнозів та статистичних закономірностей за останні 4 роки (2022–2026).
 
-First, run the development server:
+Проект поєднує високу швидкість завантаження (завдяки предагрегації даних на Python) та сучасний інтерфейс у стилі **Military-Tech** із темною темою та скляним ефектом (glassmorphism).
 
+---
+
+## 🚀 Основні Можливості
+
+1. **📈 Загальний тренд**:
+   - Інтерактивна динаміка тривог у часі (Recharts).
+   - Пресети періодів: 1/3/6 місяців, 1/2 роки або весь час.
+   - Групування: за днями, тижнями чи місяцями.
+   - Порівняння: одночасне виведення до 6 різних областей на одному графіку.
+
+2. **🔥 Години та дні**:
+   - Детальна теплова карта (CSS Grid) за годинами та днями тижня (матриця 7 × 24).
+   - Гістограми розподілу за часом доби та днями тижня.
+   - Автоматичний розрахунок пікового часу та відсотка нічних тривог.
+
+3. **⏱️ Тривалість тривог**:
+   - Розподіл тривалості за бакетами (від 0-15 хв до 8+ годин).
+   - Динаміка середньої тривалості по місяцях.
+   - Порівняльна таблиця всіх 24 областей України, відсортована за середнім часом тривоги.
+
+4. **🤖 ІІ-Аналітик (AI Agent)**:
+   - Стрімінговий чат (time-to-first-token < 200мс) на базі `llama-3.3-70b-versatile`.
+   - Автоматичне розпізнавання областей у тексті користувача (через stem-matching коренів слів).
+   - Підвантаження детальної статистики згаданих областей у контекст ІІ для точного безпомилкового аналізу та математичного прогнозування загрози.
+   - Зручне налаштування індивідуального API-ключа користувача прямо в чаті із збереженням у `localStorage`.
+
+---
+
+## 🛠️ Стек Технологій
+
+- **Frontend**: Next.js 14+ (App Router, React 19)
+- **Візуалізація**: Recharts (лінійні графіки, гістограми)
+- **Стилізація**: Vanilla CSS + CSS Variables (Military-tech dark theme, українська палітра 🇺🇦)
+- **Data Layer**: Python (Pandas) для первинної обробки 31MB сирих даних у 400KB оптимізованих JSON-файлів
+- **ШІ**: Groq API Cloud (`llama-3.3-70b-versatile` через прямий SSE-стрімінг)
+- **Деплой**: Vercel (з підтримкою Serverless Functions для API чату)
+
+---
+
+## 📦 Як запустити локально
+
+### 1. Встановіть залежності
+У папці `alert-analytics` виконайте:
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### 2. Додайте API-ключ Groq
+Створіть файл `.env.local` в папці `alert-analytics` та додайте свій ключ:
+```env
+GROQ_API_KEY=gsk_ВашКлючGroq
+```
+*(Отримати ключ безкоштовно можна на [console.groq.com](https://console.groq.com))*
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+### 3. Оновлення даних (опціонально)
+Якщо ви хочете оновити базу даних тривог, запустіть Python скрипт (зчитує актуальний датасет з GitHub):
+```bash
+python3 ../scripts/prepare_data.py
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### 4. Запустіть сервер розробки
+```bash
+npm run dev
+```
+Відкрийте [http://localhost:3000](http://localhost:3000) у браузері.
 
-## Learn More
+---
 
-To learn more about Next.js, take a look at the following resources:
+## 🚀 Деплой на Vercel
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Проект повністю налаштований для хостингу на Vercel. 
+1. Створіть новий проект на Vercel та імпортуйте репозиторій з GitHub.
+2. В налаштуваннях проекту (**Environment Variables**) додайте змінну оточення:
+   - `GROQ_API_KEY` = `<ваш_ключ_groq>`
+3. Натисніть **Deploy**. Vercel автоматично скомпілює статичний інтерфейс та розгорне бекенд-функцію чату `/api/chat`.
