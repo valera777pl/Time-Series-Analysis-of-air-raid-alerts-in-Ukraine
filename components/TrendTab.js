@@ -229,18 +229,30 @@ export default function TrendTab({ meta }) {
               <Legend
                 wrapperStyle={{ fontSize: '12px', color: '#94a3b8' }}
               />
-              {regionLabels.map((label, idx) => (
-                <Line
-                  key={label}
-                  type="monotone"
-                  dataKey={label}
-                  stroke={CHART_COLORS[idx % CHART_COLORS.length]}
-                  strokeWidth={2}
-                  dot={false}
-                  activeDot={{ r: 4, strokeWidth: 0 }}
-                  connectNulls
-                />
-              ))}
+              {regionLabels.map((label, idx) => {
+                const regionKey = selectedRegions[idx];
+                let strokeColor = CHART_COLORS[idx % CHART_COLORS.length];
+                if (regionKey === '_total') {
+                  strokeColor = '#3b82f6'; // Standard blue for All Ukraine
+                } else if (meta?.oblasts) {
+                  const oblastIdx = meta.oblasts.indexOf(regionKey);
+                  if (oblastIdx !== -1) {
+                    strokeColor = CHART_COLORS[oblastIdx % CHART_COLORS.length];
+                  }
+                }
+                return (
+                  <Line
+                    key={label}
+                    type="monotone"
+                    dataKey={label}
+                    stroke={strokeColor}
+                    strokeWidth={2}
+                    dot={false}
+                    activeDot={{ r: 4, strokeWidth: 0 }}
+                    connectNulls
+                  />
+                );
+              })}
             </LineChart>
           </ResponsiveContainer>
         </div>
