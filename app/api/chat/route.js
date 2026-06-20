@@ -41,6 +41,19 @@ async function loadDataFile(filename) {
   }
 }
 
+// Helper to compile monthly totals from trend data
+function getMonthlyTrendStats(trendData, regionKey) {
+  const dailyCounts = trendData[regionKey] || {};
+  const monthlyCounts = {};
+  
+  for (const [dateStr, count] of Object.entries(dailyCounts)) {
+    const monthKey = dateStr.substring(0, 7); // e.g. "2026-05"
+    monthlyCounts[monthKey] = (monthlyCounts[monthKey] || 0) + count;
+  }
+  
+  return monthlyCounts;
+}
+
 export async function POST(request) {
   try {
     const { messages } = await request.json();
@@ -71,8 +84,9 @@ export async function POST(request) {
     const meta = await loadDataFile('meta.json');
     const duration = await loadDataFile('duration.json');
     const heatmap = await loadDataFile('heatmap.json');
+    const trend = await loadDataFile('trend.json');
 
-    if (!meta || !duration || !heatmap) {
+    if (!meta || !duration || !heatmap || !trend) {
       return new Response(JSON.stringify({ error: 'Data files not found' }), {
         status: 500,
         headers: { 'Content-Type': 'application/json' },
@@ -85,6 +99,13 @@ export async function POST(request) {
     const lastUpdated = meta.last_updated;
     const totalStats = duration._total?.stats || {};
     
+    // Compile overall monthly counts
+    const totalMonthlyCounts = getMonthlyTrendStats(trend, '_total');
+    const totalMonthlyLines = Object.entries(totalMonthlyCounts)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([month, count]) => `${month}: ${count}`)
+      .join(', ');
+
     // Hourly peaks overall
     const hourlyTotal = heatmap._total?.by_hour || [];
     const hourlyPeaks = hourlyTotal
@@ -145,12 +166,19 @@ export async function POST(request) {
           .map(([lbl, val]) => `${lbl}: ${val}`)
           .join(', ');
 
+        const rMonthly = getMonthlyTrendStats(trend, reg.key);
+        const rMonthlyStr = Object.entries(rMonthly)
+          .sort(([a], [b]) => a.localeCompare(b))
+          .map(([m, c]) => `${m}: ${c}`)
+          .join(', ');
+
         regionSpecificStats += `\n**${reg.name}** (${reg.key}):\n`;
         regionSpecificStats += `- Загалом тривог: ${dStats.total || 0}\n`;
         regionSpecificStats += `- Середня тривалість: ${dStats.avg || 0} хв (медіана: ${dStats.median || 0} хв, макс: ${dStats.max || 0} хв)\n`;
         regionSpecificStats += `- Розподіл тривалості: ${distStr}\n`;
         regionSpecificStats += `- Топ-3 найчастіших годин початку: ${rHourlyPeaks}\n`;
         regionSpecificStats += `- Топ-3 найчастіших днів початку: ${rDailyPeaks}\n`;
+        regionSpecificStats += `- Кількість тривог за місяцями (тренд): ${rMonthlyStr}\n`;
       }
     }
 
@@ -175,6 +203,7 @@ export async function POST(request) {
 - Найдовша зареєстрована тривога: ${totalStats.max ? (totalStats.max / 60).toFixed(1) : 46.6} год (${totalStats.max || 2796.5} хв)
 - Найбільш тривожні години (початок тривог): ${hourlyPeaks}
 - Найбільш тривожні дні тижня: ${dailyPeaks}
+- Кількість тривог за місяцями по всій Україні: ${totalMonthlyLines}
 
 ЗГАДАНІ РЕГІОНИ В ДІАЛОЗІ:${regionSpecificStats || '\n(Немає конкретного регіону в запиті. Якщо користувач запитує про конкретну область чи місто, дай загальні відомості або попроси уточнити область. Назви областей у базі: Вінницька, Волинська, Дніпропетровська, Донецька, Житомирська, Закарпатська, Запорізька, Івано-Франківська, Київська, м. Київ, Кіровоградська, Луганська, Львівська, Myколаївська, Одеська, Полтавська, Рівненська, Сумська, Тернопільська, Харківська, Херсонська, Хмельницька, Черкаська, Чернівецька, Чернігівська)'}
 

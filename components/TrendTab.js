@@ -35,6 +35,9 @@ export default function TrendTab({ meta }) {
   const [periodPreset, setPeriodPreset] = useState('6m');
   const [grouping, setGrouping] = useState('day');
   const [loading, setLoading] = useState(true);
+  
+  const [customStartDate, setCustomStartDate] = useState(() => meta?.date_range?.[0] || '');
+  const [customEndDate, setCustomEndDate] = useState(() => meta?.date_range?.[1] || '');
 
   useEffect(() => {
     loadTrendData().then((data) => {
@@ -46,10 +49,16 @@ export default function TrendTab({ meta }) {
   const chartData = useMemo(() => {
     if (!trendData || !meta) return [];
 
-    const [startDate, endDate] = getDateRange(periodPreset, meta.date_range);
+    let startDate, endDate;
+    if (periodPreset === 'custom') {
+      startDate = customStartDate || meta.date_range[0];
+      endDate = customEndDate || meta.date_range[1];
+    } else {
+      [startDate, endDate] = getDateRange(periodPreset, meta.date_range);
+    }
     const series = getTrendSeries(trendData, selectedRegions, startDate, endDate, grouping);
     return mergeSeriesToChartData(series, meta);
-  }, [trendData, meta, selectedRegions, periodPreset, grouping]);
+  }, [trendData, meta, selectedRegions, periodPreset, grouping, customStartDate, customEndDate]);
 
   const regionLabels = useMemo(() => {
     return selectedRegions.map((r) =>
@@ -144,6 +153,33 @@ export default function TrendTab({ meta }) {
             ))}
           </div>
         </div>
+
+        {periodPreset === 'custom' && (
+          <>
+            <div className="control-group">
+              <label className="control-label">Початок</label>
+              <input
+                type="date"
+                className="control-input"
+                value={customStartDate}
+                min={meta.date_range[0]}
+                max={customEndDate || meta.date_range[1]}
+                onChange={(e) => setCustomStartDate(e.target.value)}
+              />
+            </div>
+            <div className="control-group">
+              <label className="control-label">Кінець</label>
+              <input
+                type="date"
+                className="control-input"
+                value={customEndDate}
+                min={customStartDate || meta.date_range[0]}
+                max={meta.date_range[1]}
+                onChange={(e) => setCustomEndDate(e.target.value)}
+              />
+            </div>
+          </>
+        )}
 
         <div className="control-group">
           <label className="control-label">Групування</label>
