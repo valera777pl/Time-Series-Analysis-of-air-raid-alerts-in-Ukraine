@@ -210,7 +210,17 @@ body::after {
 }
 
 .header-stat {
-  text-align: right;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  border-left: 1px solid rgba(255, 98, 0, 0.15);
+  padding-left: var(--space-lg);
+}
+
+.header-stat:first-child {
+  border-left: none;
+  padding-left: 0;
 }
 
 .header-stat-value {
@@ -218,6 +228,7 @@ body::after {
   font-weight: 700;
   color: var(--accent-yellow);
   font-family: 'JetBrains Mono', monospace;
+  line-height: 1.2;
 }
 
 .header-stat-label {
@@ -870,11 +881,11 @@ body::after {
   height: 10px;
   border-radius: 5px;
   background: linear-gradient(90deg,
-    rgba(255, 98, 0, 0.05),
-    rgba(255, 98, 0, 0.2),
-    rgba(255, 98, 0, 0.5),
-    rgba(255, 60, 0, 0.6),
-    rgba(239, 68, 68, 0.8)
+    rgba(255, 98, 0, 0.12),
+    rgba(255, 98, 0, 0.35),
+    rgba(255, 98, 0, 0.65),
+    rgba(255, 40, 0, 0.85),
+    rgba(255, 0, 0, 1.0)
   );
 }
 

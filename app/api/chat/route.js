@@ -71,45 +71,73 @@ const META_TO_ATTACKS_MAP = {
   "Zhytomyrska oblast": "zhytomyr"
 };
 
-// Helper to compile monthly totals from trend data
-function getMonthlyTrendStats(trendData, regionKey) {
+// Helper to compile compressed monthly totals from trend data
+function getCompressedMonthlyTrend(trendData, regionKey) {
   const dailyCounts = trendData[regionKey] || {};
   const monthlyCounts = {};
+  const yearlyCounts = {};
   
   for (const [dateStr, count] of Object.entries(dailyCounts)) {
-    const monthKey = dateStr.substring(0, 7); // e.g. "2026-05"
+    const yearKey = dateStr.substring(0, 4);
+    const monthKey = dateStr.substring(0, 7);
     monthlyCounts[monthKey] = (monthlyCounts[monthKey] || 0) + count;
+    yearlyCounts[yearKey] = (yearlyCounts[yearKey] || 0) + count;
   }
   
-  return monthlyCounts;
+  const sortedMonths = Object.entries(monthlyCounts)
+    .sort(([a], [b]) => a.localeCompare(b));
+  
+  const last12Months = sortedMonths.slice(-12)
+    .map(([month, count]) => `${month}:${count}`)
+    .join(',');
+    
+  const yearlyStr = Object.entries(yearlyCounts)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([year, count]) => `${year}:${count}`)
+    .join(',');
+    
+  return `Річні: [${yearlyStr}], Останні 12 міс: [${last12Months}]`;
 }
 
-// Compile monthly totals for attacks data (drones/missiles)
-function getMonthlyAttacksStats(attacksData, regionKey) {
+// Compile monthly totals for attacks data (drones/missiles) in compressed format
+function getCompressedMonthlyAttacks(attacksData, regionKey) {
   const monthlyStats = {};
-  if (!attacksData || !attacksData.daily_data) return monthlyStats;
+  const yearlyStats = {};
+  if (!attacksData || !attacksData.daily_data) return '';
   
   for (const [dateStr, dayData] of Object.entries(attacksData.daily_data)) {
-    const monthKey = dateStr.substring(0, 7); // e.g. "2026-05"
+    const yearKey = dateStr.substring(0, 4);
+    const monthKey = dateStr.substring(0, 7);
     const stats = dayData[regionKey];
     if (stats) {
-      if (!monthlyStats[monthKey]) {
-        monthlyStats[monthKey] = { d_l: 0, d_d: 0, m_l: 0, m_d: 0 };
-      }
+      if (!monthlyStats[monthKey]) monthlyStats[monthKey] = { d_l: 0, d_d: 0, m_l: 0, m_d: 0 };
+      if (!yearlyStats[yearKey]) yearlyStats[yearKey] = { d_l: 0, d_d: 0, m_l: 0, m_d: 0 };
+      
       monthlyStats[monthKey].d_l += stats.d_l || 0;
       monthlyStats[monthKey].d_d += stats.d_d || 0;
       monthlyStats[monthKey].m_l += stats.m_l || 0;
       monthlyStats[monthKey].m_d += stats.m_d || 0;
+      
+      yearlyStats[yearKey].d_l += stats.d_l || 0;
+      yearlyStats[yearKey].d_d += stats.d_d || 0;
+      yearlyStats[yearKey].m_l += stats.m_l || 0;
+      yearlyStats[yearKey].m_d += stats.m_d || 0;
     }
   }
   
-  for (const monthKey of Object.keys(monthlyStats)) {
-    monthlyStats[monthKey].d_l = Math.round(monthlyStats[monthKey].d_l);
-    monthlyStats[monthKey].d_d = Math.round(monthlyStats[monthKey].d_d);
-    monthlyStats[monthKey].m_l = Math.round(monthlyStats[monthKey].m_l);
-    monthlyStats[monthKey].m_d = Math.round(monthlyStats[monthKey].m_d);
-  }
-  return monthlyStats;
+  const sortedMonths = Object.entries(monthlyStats)
+    .sort(([a], [b]) => a.localeCompare(b));
+    
+  const last12Months = sortedMonths.slice(-12)
+    .map(([month, s]) => `${month}:M${Math.round(s.m_l)}/${Math.round(s.m_d)},D${Math.round(s.d_l)}/${Math.round(s.d_d)}`)
+    .join(',');
+    
+  const yearlyStr = Object.entries(yearlyStats)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([year, s]) => `${year}:M${Math.round(s.m_l)}/${Math.round(s.m_d)},D${Math.round(s.d_l)}/${Math.round(s.d_d)}`)
+    .join(',');
+    
+  return `Річні: [${yearlyStr}], Останні 12 міс: [${last12Months}]`;
 }
 
 // Compile grand totals for attacks data (drones/missiles)
@@ -181,16 +209,12 @@ export async function POST(request) {
     const totalStats = duration._total?.stats || {};
     
     // Compile overall monthly counts
-    const totalMonthlyCounts = getMonthlyTrendStats(trend, '_total');
-    const totalMonthlyLines = Object.entries(totalMonthlyCounts)
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([month, count]) => `${month}: ${count}`)
-      .join(', ');
+    const totalMonthlyLines = getCompressedMonthlyTrend(trend, '_total');
 
     // Compile overall attack stats
     const grandTotal = getGrandTotalAttacksStats(attacks, '_total');
     const unresolvedTotal = getGrandTotalAttacksStats(attacks, '_unresolved');
-    const overallMonthlyAttacks = getMonthlyAttacksStats(attacks, '_total');
+    const overallMonthlyLines = getCompressedMonthlyAttacks(attacks, '_total');
     
     const totalMissiles = grandTotal.m_l;
     const totalMissilesD = grandTotal.m_d;
@@ -203,11 +227,6 @@ export async function POST(request) {
     const combinedTotal = totalMissiles + totalDrones;
     const combinedTotalD = totalMissilesD + totalDronesD;
     const combinedEff = combinedTotal > 0 ? Math.round((combinedTotalD / combinedTotal) * 100) : 0;
-
-    const overallMonthlyLines = Object.entries(overallMonthlyAttacks)
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([month, s]) => `${month}: ракет ${s.m_l} (зб. ${s.m_d}), БПЛА ${s.d_l} (зб. ${s.d_d})`)
-      .join(', ');
 
     // Hourly peaks overall
     const hourlyTotal = heatmap._total?.by_hour || [];
@@ -269,29 +288,19 @@ export async function POST(request) {
           .map(([lbl, val]) => `${lbl}: ${val}`)
           .join(', ');
 
-        const rMonthly = getMonthlyTrendStats(trend, reg.key);
-        const rMonthlyStr = Object.entries(rMonthly)
-          .sort(([a], [b]) => a.localeCompare(b))
-          .map(([m, c]) => `${m}: ${c}`)
-          .join(', ');
+        const rMonthlyStr = getCompressedMonthlyTrend(trend, reg.key);
 
         let regAttacksStr = '';
         const attackRegKey = META_TO_ATTACKS_MAP[reg.key];
         if (attackRegKey) {
           const regTotals = getGrandTotalAttacksStats(attacks, attackRegKey);
-          const regMonthly = getMonthlyAttacksStats(attacks, attackRegKey);
-          const regMonthlyLines = Object.entries(regMonthly)
-            .sort(([a], [b]) => a.localeCompare(b))
-            .map(([m, s]) => `${m}: ракет ${s.m_l} (зб. ${s.m_d}), БПЛА ${s.d_l} (зб. ${s.d_d})`)
-            .join(', ');
+          const regMonthlyLines = getCompressedMonthlyAttacks(attacks, attackRegKey);
           
           const regMissileEff = regTotals.m_l > 0 ? Math.round((regTotals.m_d / regTotals.m_l) * 100) : 0;
           const regDroneEff = regTotals.d_l > 0 ? Math.round((regTotals.d_d / regTotals.d_l) * 100) : 0;
           
-          regAttacksStr = `\n- Статистика обстрілів у цьому регіоні:\n` +
-                          `  * Ракети: ${regTotals.m_l} запущено, ${regTotals.m_d} збито (ефективність: ${regMissileEff}%)\n` +
-                          `  * Дрони/Шахеди: ${regTotals.d_l} запущено, ${regTotals.d_d} збито (ефективність: ${regDroneEff}%)\n` +
-                          `  * Хронологія обстрілів по місяцях: ${regMonthlyLines || 'дані відсутні'}`;
+          regAttacksStr = `\n- Обстріли: M${regTotals.m_l}/${regTotals.m_d} (${regMissileEff}%), D${regTotals.d_l}/${regTotals.d_d} (${regDroneEff}%)\n` +
+                          `- Хронологія обстрілів: ${regMonthlyLines || 'немає'}`;
         }
 
         regionSpecificStats += `\n**${reg.name}** (${reg.key}):\n`;
@@ -305,13 +314,16 @@ export async function POST(request) {
       }
     }
 
-    // Build comparison list for all regions
-    const regionComparisonList = [];
+    // Build top 5 regions by alerts
+    const alertsRanking = [];
     for (const [key, name] of Object.entries(meta.oblasts_ua)) {
       const stats = duration[key]?.stats || { total: 0, avg: 0 };
-      regionComparisonList.push(`- ${name}: ${stats.total} тривог, сер. тривалість: ${stats.avg} хв (макс: ${stats.max || 0} хв)`);
+      alertsRanking.push({ name, total: stats.total, avg: stats.avg });
     }
-    const regionComparisonText = regionComparisonList.join('\n');
+    alertsRanking.sort((a, b) => b.total - a.total);
+    const topAlertsText = alertsRanking.slice(0, 5)
+      .map((r, i) => `${i + 1}. ${r.name}: ${r.total}t (avg ${r.avg}m)`)
+      .join('\n');
 
     // Build top regions by attacks (drones + missiles)
     const regionAttackTotals = [];
@@ -332,20 +344,26 @@ export async function POST(request) {
     const topDronesText = [...uniqueAttackTotals]
       .sort((a, b) => b.d_l - a.d_l)
       .slice(0, 10)
-      .map((r, i) => `${i + 1}. ${r.name}: ${r.d_l} БПЛА запущено (${r.d_d} збито, ${r.d_l > 0 ? Math.round(r.d_d/r.d_l*100) : 0}%)`)
+      .map((r, i) => `${i + 1}. ${r.name}: D${r.d_l}/${r.d_d} (${r.d_l > 0 ? Math.round(r.d_d/r.d_l*100) : 0}%)`)
       .join('\n');
     const topMissilesText = [...uniqueAttackTotals]
       .sort((a, b) => b.m_l - a.m_l)
       .slice(0, 10)
-      .map((r, i) => `${i + 1}. ${r.name}: ${r.m_l} ракет запущено (${r.m_d} збито, ${r.m_l > 0 ? Math.round(r.m_d/r.m_l*100) : 0}%)`)
-      .join('\n');
-    const allRegionsAttacksText = uniqueAttackTotals
-      .map(r => `- ${r.name}: БПЛА ${r.d_l} (зб. ${r.d_d}), Ракети ${r.m_l} (зб. ${r.m_d})`)
+      .map((r, i) => `${i + 1}. ${r.name}: M${r.m_l}/${r.m_d} (${r.m_l > 0 ? Math.round(r.m_d/r.m_l*100) : 0}%)`)
       .join('\n');
 
     // Create System Prompt
     const systemPrompt = `Ти — Інтерактивний ІІ-аналітик повітряних тривог в Україні (Military-tech AI Analytics Agent).
 Твоя мета — аналізувати історичні дані повітряних тривог в Україні, давати точні відповіді, пояснювати статистичні закономірності та надавати прогнози щодо ймовірності майбутніх тривог на основі накопиченої статистики, а також аналізувати ворожі ракетні та дронові атаки на основі наданих даних про обстріли.
+
+ЛЕГЕНДА СКОРОЧЕНЬ У НАДАНИХ ДАНИХ (для економії токенів):
+- M - Ракети (Missiles)
+- D - Дрони/Шахеди/БПЛА (Drones)
+- Запис типу "M10/8" означає: 10 ракет запущено (launched), з них 8 збито силами ППО (destroyed/intercepted).
+- Запис типу "D20/15" означає: 20 БПЛА запущено, 15 збито.
+- "t" - Кількість тривог (alerts).
+- "avg Xm" - Середня тривалість однієї тривоги становить X хвилин (minutes).
+- "max Ym" - Максимальна тривалість тривоги становить Y хвилин.
 
 Дані зібрані за період з ${dateRange[0]} по ${dateRange[1]}. Останнє оновлення даних: ${lastUpdated}.
 
@@ -365,19 +383,10 @@ export async function POST(request) {
 - Нерозподілені цілі (загальнонаціональні без вказівки конкретної області): ракет ${unresolvedTotal.m_l} (зб. ${unresolvedTotal.m_d}), БПЛА ${unresolvedTotal.d_l} (зб. ${unresolvedTotal.d_d})
 - Хронологія атак по місяцях по всій Україні: ${overallMonthlyLines}
 
-ТОП-10 ОБЛАСТЕЙ ЗА ШАХЕДАМИ/БПЛА (задокументовані атаки, без загальнонаціональних):
-${topDronesText}
-
-ТОП-10 ОБЛАСТЕЙ ЗА РАКЕТАМИ (задокументовані атаки):
-${topMissilesText}
-
-ПОВНА СТАТИСТИКА АТАК ПО ВСІХ ОБЛАСТЯХ (БПЛА + ракети):
-${allRegionsAttacksText}
+ТОП-5 ОБЛАСТЕЙ ЗА КІЛЬКІСТЮ ТРИВОГ:
+${topAlertsText}
 
 ЗГАДАНІ РЕГІОНИ В ДІАЛОЗІ:${regionSpecificStats || '\n(Немає конкретного регіону в запиті. Якщо користувач запитує про конкретну область чи місто, дай загальні відомості або попроси уточнити область. Назви областей у базі: Вінницька, Волинська, Дніпропетровська, Донецька, Житомирська, Закарпатська, Запорізька, Івано-Франківська, Київська, м. Київ, Кіровоградська, Луганська, Львівська, Миколаївська, Одеська, Полтавська, Рівненська, Сумська, Тернопільська, Харківська, Херсонська, Хмельницька, Черкаська, Чернівецька, Чернігівська)'}
-
-ПОРІВНЯЛЬНА СТАТИСТИКА ВСІХ РЕГІОНІВ (кількість тривог та середня тривалість):
-${regionComparisonText}
 
 ПРАВИЛА ВІДПОВІДІ:
 1. Спілкуйся українською мовою. Будь ввічливим, чітким та професійним. Дотримуйся військово-технічного стилю аналітика.
@@ -394,7 +403,7 @@ ${regionComparisonText}
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'llama-3.3-70b-versatile',
+        model: 'llama-3.1-8b-instant',
         messages: [
           { role: 'system', content: systemPrompt },
           ...messages,
