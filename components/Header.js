@@ -109,7 +109,7 @@ export default function Header({ meta }) {
         </div>
         <div className="header-stat">
           <div className="header-stat-value">
-            {meta ? meta.oblasts.length : '—'}
+            24
           </div>
           <div className="header-stat-label">Областей</div>
         </div>

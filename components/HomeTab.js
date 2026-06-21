@@ -6,9 +6,9 @@ import { formatDate } from '@/lib/constants';
 export default function HomeTab({ meta, setActiveTab }) {
   // Compute some quick stats from meta date and settings
   const statsOverview = useMemo(() => {
-    if (!meta) return { regions: 26, alerts: '100K+', active: 'Так' };
+    if (!meta) return { regions: 24, alerts: '100K+', active: 'Так' };
     return {
-      regions: meta.oblasts?.length || 26,
+      regions: 24,
       dateStart: meta.date_range?.[0] || '2022-03-15',
       dateEnd: meta.date_range?.[1] || '2026-06-21',
       version: 'v4.1.0'
@@ -59,7 +59,7 @@ export default function HomeTab({ meta, setActiveTab }) {
         <div className="stat-card glow-card">
           <div className="stat-value accent-orange">{statsOverview.regions}</div>
           <div className="stat-label">Моніторингових областей</div>
-          <div className="stat-detail">Включаючи АР Крим та м. Київ</div>
+          <div className="stat-detail">Усі області України</div>
         </div>
 
         {/* Metric 2 */}
