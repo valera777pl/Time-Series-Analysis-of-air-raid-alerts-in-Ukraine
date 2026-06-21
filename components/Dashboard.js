@@ -3,20 +3,24 @@
 import { useState, useEffect } from 'react';
 import { loadMeta } from '@/lib/dataProcessor';
 import Header from './Header';
+import LiveMapTab from './LiveMapTab';
 import TrendTab from './TrendTab';
+import AttacksMapTab from './AttacksMapTab';
 import HeatmapTab from './HeatmapTab';
 import DurationTab from './DurationTab';
 import AIChatTab from './AIChatTab';
 
 const TABS = [
+  { id: 'live-map', label: 'Жива мапа', icon: '🚨' },
   { id: 'trend', label: 'Загальний тренд', icon: '📈' },
+  { id: 'attacks-map', label: 'Карта атак та ППО', icon: '🗺️' },
   { id: 'heatmap', label: 'Години та дні', icon: '🔥' },
   { id: 'duration', label: 'Тривалість', icon: '⏱️' },
   { id: 'ai-analyst', label: 'ІІ-Аналітик', icon: '🤖' },
 ];
 
 export default function Dashboard() {
-  const [activeTab, setActiveTab] = useState('trend');
+  const [activeTab, setActiveTab] = useState('live-map');
   const [meta, setMeta] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -57,30 +61,14 @@ export default function Dashboard() {
       </nav>
 
       <main className="dashboard">
-        <div className="dashboard-layout">
+        <div className="dashboard-layout" style={{ gridTemplateColumns: '1fr' }}>
           <div className="dashboard-main-content">
+            {activeTab === 'live-map' && <LiveMapTab />}
             {activeTab === 'trend' && <TrendTab meta={meta} />}
+            {activeTab === 'attacks-map' && <AttacksMapTab meta={meta} />}
             {activeTab === 'heatmap' && <HeatmapTab meta={meta} />}
             {activeTab === 'duration' && <DurationTab meta={meta} />}
             {activeTab === 'ai-analyst' && <AIChatTab meta={meta} />}
-          </div>
-          
-          <div className="dashboard-sidebar">
-            <div className="card live-map-card">
-              <div className="card-header">
-                <div>
-                  <div className="card-title">🚨 Жива мапа тривог</div>
-                  <div className="card-subtitle">Мапа повітряних тривог України в реальному часі</div>
-                </div>
-              </div>
-              <div className="live-map-container">
-                <iframe
-                  src="https://alerts.in.ua/?embed"
-                  title="Мапа повітряних тривог"
-                  frameBorder="0"
-                />
-              </div>
-            </div>
           </div>
         </div>
       </main>

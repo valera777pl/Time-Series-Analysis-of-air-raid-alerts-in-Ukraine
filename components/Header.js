@@ -35,6 +35,11 @@ export default function Header({ meta }) {
     const uaName = meta.oblasts_ua[oblastKey];
     if (!uaName) return { active: false, changed: null };
 
+    // Crimea and Sevastopol are permanently under air raid alert status on official trackers
+    if (oblastKey === 'Autonomous Republic of Crimea' || oblastKey === 'Sevastopol City') {
+      return { active: true, changed: '2022-12-11 00:00:00' };
+    }
+
     const apiName = uaName === 'м. Київ' ? 'м. Київ' : `${uaName} oblast`; // fallback or match
     // Find matching key case-insensitively or by substring to ensure robust matching
     const matchingKey = Object.keys(states).find(k => {

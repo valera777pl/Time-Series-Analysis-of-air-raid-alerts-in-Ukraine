@@ -24,7 +24,7 @@ const OBLAST_STEMS = {
   "Kharkivska oblast": ["харків", "kharkiv", "khar'kov"],
   "Khersonska oblast": ["херсон", "kherson"],
   "Khmelnytska oblast": ["хмельниц", "khmel"],
-  "Cherkaska oblast": ["черкас", "cherkas"],
+    "Cherkaska oblast": ["черкас", "cherkas"],
   "Chernivetska oblast": ["черніве", "chernivts", "chernovts"],
   "Chernihivska oblast": ["черніг", "chernih", "chernig"]
 };
@@ -41,6 +41,36 @@ async function loadDataFile(filename) {
   }
 }
 
+const META_TO_ATTACKS_MAP = {
+  "Autonomous Republic of Crimea": "crimea",
+  "Sevastopol City": "crimea",
+  "Cherkaska oblast": "cherkasy",
+  "Chernihivska oblast": "chernihiv",
+  "Chernivetska oblast": "chernivtsi",
+  "Dnipropetrovska oblast": "dnipropetrovsk",
+  "Donetska oblast": "donetsk",
+  "Ivano-Frankivska oblast": "ivano-frankivsk",
+  "Kharkivska oblast": "kharkiv",
+  "Khersonska oblast": "kherson",
+  "Khmelnytska oblast": "khmelnytskyi",
+  "Kirovohradska oblast": "kirovohrad",
+  "Kyiv City": "kyiv-city",
+  "Kyivska oblast": "kyiv",
+  "Luhanska oblast": "luhansk",
+  "Lvivska oblast": "lviv",
+  "Mykolaivska oblast": "mykolaiv",
+  "Odeska oblast": "odessa",
+  "Poltavska oblast": "poltava",
+  "Rivnenska oblast": "rivne",
+  "Sumska oblast": "sumy",
+  "Ternopilska oblast": "ternopil",
+  "Vinnytska oblast": "vinnytsia",
+  "Volynska oblast": "volyn",
+  "Zakarpatska oblast": "zakarpattia",
+  "Zaporizka oblast": "zaporizhia",
+  "Zhytomyrska oblast": "zhytomyr"
+};
+
 // Helper to compile monthly totals from trend data
 function getMonthlyTrendStats(trendData, regionKey) {
   const dailyCounts = trendData[regionKey] || {};
@@ -52,6 +82,56 @@ function getMonthlyTrendStats(trendData, regionKey) {
   }
   
   return monthlyCounts;
+}
+
+// Compile monthly totals for attacks data (drones/missiles)
+function getMonthlyAttacksStats(attacksData, regionKey) {
+  const monthlyStats = {};
+  if (!attacksData || !attacksData.daily_data) return monthlyStats;
+  
+  for (const [dateStr, dayData] of Object.entries(attacksData.daily_data)) {
+    const monthKey = dateStr.substring(0, 7); // e.g. "2026-05"
+    const stats = dayData[regionKey];
+    if (stats) {
+      if (!monthlyStats[monthKey]) {
+        monthlyStats[monthKey] = { d_l: 0, d_d: 0, m_l: 0, m_d: 0 };
+      }
+      monthlyStats[monthKey].d_l += stats.d_l || 0;
+      monthlyStats[monthKey].d_d += stats.d_d || 0;
+      monthlyStats[monthKey].m_l += stats.m_l || 0;
+      monthlyStats[monthKey].m_d += stats.m_d || 0;
+    }
+  }
+  
+  for (const monthKey of Object.keys(monthlyStats)) {
+    monthlyStats[monthKey].d_l = Math.round(monthlyStats[monthKey].d_l);
+    monthlyStats[monthKey].d_d = Math.round(monthlyStats[monthKey].d_d);
+    monthlyStats[monthKey].m_l = Math.round(monthlyStats[monthKey].m_l);
+    monthlyStats[monthKey].m_d = Math.round(monthlyStats[monthKey].m_d);
+  }
+  return monthlyStats;
+}
+
+// Compile grand totals for attacks data (drones/missiles)
+function getGrandTotalAttacksStats(attacksData, regionKey) {
+  const totals = { d_l: 0, d_d: 0, m_l: 0, m_d: 0 };
+  if (!attacksData || !attacksData.daily_data) return totals;
+  
+  for (const dayData of Object.values(attacksData.daily_data)) {
+    const stats = dayData[regionKey];
+    if (stats) {
+      totals.d_l += stats.d_l || 0;
+      totals.d_d += stats.d_d || 0;
+      totals.m_l += stats.m_l || 0;
+      totals.m_d += stats.m_d || 0;
+    }
+  }
+  
+  totals.d_l = Math.round(totals.d_l);
+  totals.d_d = Math.round(totals.d_d);
+  totals.m_l = Math.round(totals.m_l);
+  totals.m_d = Math.round(totals.m_d);
+  return totals;
 }
 
 export async function POST(request) {
@@ -85,8 +165,9 @@ export async function POST(request) {
     const duration = await loadDataFile('duration.json');
     const heatmap = await loadDataFile('heatmap.json');
     const trend = await loadDataFile('trend.json');
+    const attacks = await loadDataFile('attacks.json');
 
-    if (!meta || !duration || !heatmap || !trend) {
+    if (!meta || !duration || !heatmap || !trend || !attacks) {
       return new Response(JSON.stringify({ error: 'Data files not found' }), {
         status: 500,
         headers: { 'Content-Type': 'application/json' },
@@ -104,6 +185,28 @@ export async function POST(request) {
     const totalMonthlyLines = Object.entries(totalMonthlyCounts)
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([month, count]) => `${month}: ${count}`)
+      .join(', ');
+
+    // Compile overall attack stats
+    const grandTotal = getGrandTotalAttacksStats(attacks, '_total');
+    const unresolvedTotal = getGrandTotalAttacksStats(attacks, '_unresolved');
+    const overallMonthlyAttacks = getMonthlyAttacksStats(attacks, '_total');
+    
+    const totalMissiles = grandTotal.m_l;
+    const totalMissilesD = grandTotal.m_d;
+    const missileEff = totalMissiles > 0 ? Math.round((totalMissilesD / totalMissiles) * 100) : 0;
+    
+    const totalDrones = grandTotal.d_l;
+    const totalDronesD = grandTotal.d_d;
+    const droneEff = totalDrones > 0 ? Math.round((totalDronesD / totalDrones) * 100) : 0;
+    
+    const combinedTotal = totalMissiles + totalDrones;
+    const combinedTotalD = totalMissilesD + totalDronesD;
+    const combinedEff = combinedTotal > 0 ? Math.round((combinedTotalD / combinedTotal) * 100) : 0;
+
+    const overallMonthlyLines = Object.entries(overallMonthlyAttacks)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([month, s]) => `${month}: ракет ${s.m_l} (зб. ${s.m_d}), БПЛА ${s.d_l} (зб. ${s.d_d})`)
       .join(', ');
 
     // Hourly peaks overall
@@ -172,6 +275,25 @@ export async function POST(request) {
           .map(([m, c]) => `${m}: ${c}`)
           .join(', ');
 
+        let regAttacksStr = '';
+        const attackRegKey = META_TO_ATTACKS_MAP[reg.key];
+        if (attackRegKey) {
+          const regTotals = getGrandTotalAttacksStats(attacks, attackRegKey);
+          const regMonthly = getMonthlyAttacksStats(attacks, attackRegKey);
+          const regMonthlyLines = Object.entries(regMonthly)
+            .sort(([a], [b]) => a.localeCompare(b))
+            .map(([m, s]) => `${m}: ракет ${s.m_l} (зб. ${s.m_d}), БПЛА ${s.d_l} (зб. ${s.d_d})`)
+            .join(', ');
+          
+          const regMissileEff = regTotals.m_l > 0 ? Math.round((regTotals.m_d / regTotals.m_l) * 100) : 0;
+          const regDroneEff = regTotals.d_l > 0 ? Math.round((regTotals.d_d / regTotals.d_l) * 100) : 0;
+          
+          regAttacksStr = `\n- Статистика обстрілів у цьому регіоні:\n` +
+                          `  * Ракети: ${regTotals.m_l} запущено, ${regTotals.m_d} збито (ефективність: ${regMissileEff}%)\n` +
+                          `  * Дрони/Шахеди: ${regTotals.d_l} запущено, ${regTotals.d_d} збито (ефективність: ${regDroneEff}%)\n` +
+                          `  * Хронологія обстрілів по місяцях: ${regMonthlyLines || 'дані відсутні'}`;
+        }
+
         regionSpecificStats += `\n**${reg.name}** (${reg.key}):\n`;
         regionSpecificStats += `- Загалом тривог: ${dStats.total || 0}\n`;
         regionSpecificStats += `- Середня тривалість: ${dStats.avg || 0} хв (медіана: ${dStats.median || 0} хв, макс: ${dStats.max || 0} хв)\n`;
@@ -179,6 +301,7 @@ export async function POST(request) {
         regionSpecificStats += `- Топ-3 найчастіших годин початку: ${rHourlyPeaks}\n`;
         regionSpecificStats += `- Топ-3 найчастіших днів початку: ${rDailyPeaks}\n`;
         regionSpecificStats += `- Кількість тривог за місяцями (тренд): ${rMonthlyStr}\n`;
+        regionSpecificStats += `${regAttacksStr}\n`;
       }
     }
 
@@ -190,9 +313,39 @@ export async function POST(request) {
     }
     const regionComparisonText = regionComparisonList.join('\n');
 
+    // Build top regions by attacks (drones + missiles)
+    const regionAttackTotals = [];
+    for (const [metaKey, mapKey] of Object.entries(META_TO_ATTACKS_MAP)) {
+      const name = meta.oblasts_ua[metaKey] || metaKey;
+      const totals = getGrandTotalAttacksStats(attacks, mapKey);
+      regionAttackTotals.push({ name, mapKey, ...totals });
+    }
+    // Remove duplicates (Sevastopol merges with Crimea)
+    const seenMapKeys = new Set();
+    const uniqueAttackTotals = regionAttackTotals.filter(r => {
+      if (seenMapKeys.has(r.mapKey)) return false;
+      seenMapKeys.add(r.mapKey);
+      return true;
+    });
+    // Sort by total launched (drones + missiles)
+    uniqueAttackTotals.sort((a, b) => (b.d_l + b.m_l) - (a.d_l + a.m_l));
+    const topDronesText = [...uniqueAttackTotals]
+      .sort((a, b) => b.d_l - a.d_l)
+      .slice(0, 10)
+      .map((r, i) => `${i + 1}. ${r.name}: ${r.d_l} БПЛА запущено (${r.d_d} збито, ${r.d_l > 0 ? Math.round(r.d_d/r.d_l*100) : 0}%)`)
+      .join('\n');
+    const topMissilesText = [...uniqueAttackTotals]
+      .sort((a, b) => b.m_l - a.m_l)
+      .slice(0, 10)
+      .map((r, i) => `${i + 1}. ${r.name}: ${r.m_l} ракет запущено (${r.m_d} збито, ${r.m_l > 0 ? Math.round(r.m_d/r.m_l*100) : 0}%)`)
+      .join('\n');
+    const allRegionsAttacksText = uniqueAttackTotals
+      .map(r => `- ${r.name}: БПЛА ${r.d_l} (зб. ${r.d_d}), Ракети ${r.m_l} (зб. ${r.m_d})`)
+      .join('\n');
+
     // Create System Prompt
     const systemPrompt = `Ти — Інтерактивний ІІ-аналітик повітряних тривог в Україні (Military-tech AI Analytics Agent).
-Твоя мета — аналізувати історичні дані повітряних тривог в Україні, давати точні відповіді, пояснювати статистичні закономірності та надавати прогнози щодо ймовірності майбутніх тривог на основі накопиченої статистики.
+Твоя мета — аналізувати історичні дані повітряних тривог в Україні, давати точні відповіді, пояснювати статистичні закономірності та надавати прогнози щодо ймовірності майбутніх тривог на основі накопиченої статистики, а також аналізувати ворожі ракетні та дронові атаки на основі наданих даних про обстріли.
 
 Дані зібрані за період з ${dateRange[0]} по ${dateRange[1]}. Останнє оновлення даних: ${lastUpdated}.
 
@@ -205,15 +358,31 @@ export async function POST(request) {
 - Найбільш тривожні дні тижня: ${dailyPeaks}
 - Кількість тривог за місяцями по всій Україні: ${totalMonthlyLines}
 
-ЗГАДАНІ РЕГІОНИ В ДІАЛОЗІ:${regionSpecificStats || '\n(Немає конкретного регіону в запиті. Якщо користувач запитує про конкретну область чи місто, дай загальні відомості або попроси уточнити область. Назви областей у базі: Вінницька, Волинська, Дніпропетровська, Донецька, Житомирська, Закарпатська, Запорізька, Івано-Франківська, Київська, м. Київ, Кіровоградська, Луганська, Львівська, Myколаївська, Одеська, Полтавська, Рівненська, Сумська, Тернопільська, Харківська, Херсонська, Хмельницька, Черкаська, Чернівецька, Чернігівська)'}
+СТАТИСТИКА ВОРОЖИХ АТАК (ОБСТРІЛІВ):
+- Всього ворожих цілей: ${combinedTotal} (збито: ${combinedTotalD}, загальна ефективність ППО: ${combinedEff}%)
+- Всього запущено ракет: ${totalMissiles} (збито: ${totalMissilesD}, ефективність ППО: ${missileEff}%)
+- Всього запущено дронів (Шахедів/БПЛА): ${totalDrones} (збито: ${totalDronesD}, ефективність ППО: ${droneEff}%)
+- Нерозподілені цілі (загальнонаціональні без вказівки конкретної області): ракет ${unresolvedTotal.m_l} (зб. ${unresolvedTotal.m_d}), БПЛА ${unresolvedTotal.d_l} (зб. ${unresolvedTotal.d_d})
+- Хронологія атак по місяцях по всій Україні: ${overallMonthlyLines}
+
+ТОП-10 ОБЛАСТЕЙ ЗА ШАХЕДАМИ/БПЛА (задокументовані атаки, без загальнонаціональних):
+${topDronesText}
+
+ТОП-10 ОБЛАСТЕЙ ЗА РАКЕТАМИ (задокументовані атаки):
+${topMissilesText}
+
+ПОВНА СТАТИСТИКА АТАК ПО ВСІХ ОБЛАСТЯХ (БПЛА + ракети):
+${allRegionsAttacksText}
+
+ЗГАДАНІ РЕГІОНИ В ДІАЛОЗІ:${regionSpecificStats || '\n(Немає конкретного регіону в запиті. Якщо користувач запитує про конкретну область чи місто, дай загальні відомості або попроси уточнити область. Назви областей у базі: Вінницька, Волинська, Дніпропетровська, Донецька, Житомирська, Закарпатська, Запорізька, Івано-Франківська, Київська, м. Київ, Кіровоградська, Луганська, Львівська, Миколаївська, Одеська, Полтавська, Рівненська, Сумська, Тернопільська, Харківська, Херсонська, Хмельницька, Черкаська, Чернівецька, Чернігівська)'}
 
 ПОРІВНЯЛЬНА СТАТИСТИКА ВСІХ РЕГІОНІВ (кількість тривог та середня тривалість):
 ${regionComparisonText}
 
 ПРАВИЛА ВІДПОВІДІ:
 1. Спілкуйся українською мовою. Будь ввічливим, чітким та професійним. Дотримуйся військово-технічного стилю аналітика.
-2. Оперуй ВИКЛЮЧНО наданими даними. Не вигадуй статистику і не галюцинуй цифри.
-3. Коли користувач просить "прогноз" (наприклад, "який прогноз для Харкова на сьогодні"), поясни, що це математичний/статистичний прогноз на основі історичних закономірностей за останні 4 роки. Покажи пікові години та дні тижня для цього регіону, поясни їх і вирахуй приблизний ризик. Наприклад, "Математична ймовірність початку тривоги найвища в період між...".
+2. Оперуй ВИКЛЮЧНО наданими даними. Не вигадуй статистику і не галюцинуй цифри. Зауваж: дані про атаки включають лише задокументовані удари з конкретною областю; значна частина атак "по всій Україні" не входить до регіональної статистики.
+3. Коли користувач просить "прогноз" (наприклад, "який прогноз для Харкова на сьогодні"), поясни, що це математичний/статистичний прогноз на основі історичних закономірностей за останні 4 роки. Покажи пікові години та дні тижня для этого регіону, поясни їх і вирахуй приблизний ризик. Наприклад, "Математична ймовірність початку тривоги найвища в період між...".
 4. Форматуй відповіді за допомогою Markdown (використовуй списки, жирний текст, невеликі таблички та цитати для зручності читання).
 5. Наголошуй на важливості безпеки та дотримання правил під час повітряної тривоги.`;
 
