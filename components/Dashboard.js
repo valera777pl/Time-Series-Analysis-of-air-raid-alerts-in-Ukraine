@@ -57,10 +57,32 @@ export default function Dashboard() {
       </nav>
 
       <main className="dashboard">
-        {activeTab === 'trend' && <TrendTab meta={meta} />}
-        {activeTab === 'heatmap' && <HeatmapTab meta={meta} />}
-        {activeTab === 'duration' && <DurationTab meta={meta} />}
-        {activeTab === 'ai-analyst' && <AIChatTab meta={meta} />}
+        <div className="dashboard-layout">
+          <div className="dashboard-main-content">
+            {activeTab === 'trend' && <TrendTab meta={meta} />}
+            {activeTab === 'heatmap' && <HeatmapTab meta={meta} />}
+            {activeTab === 'duration' && <DurationTab meta={meta} />}
+            {activeTab === 'ai-analyst' && <AIChatTab meta={meta} />}
+          </div>
+          
+          <div className="dashboard-sidebar">
+            <div className="card live-map-card">
+              <div className="card-header">
+                <div>
+                  <div className="card-title">🚨 Жива мапа тривог</div>
+                  <div className="card-subtitle">Мапа повітряних тривог України в реальному часі</div>
+                </div>
+              </div>
+              <div className="live-map-container">
+                <iframe
+                  src="https://alerts.in.ua/?embed"
+                  title="Мапа повітряних тривог"
+                  frameBorder="0"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
       </main>
     </>
   );

@@ -92,11 +92,10 @@ export default function Header({ meta }) {
               }`;
 
               return (
-                <div
-                  key={o}
-                  className={`live-dot ${status.active ? 'active' : ''}`}
-                  title={tooltip}
-                />
+                <div key={o} className="live-dot-wrapper">
+                  <div className={`live-dot ${status.active ? 'active' : ''}`} />
+                  <span className="live-tooltip">{tooltip}</span>
+                </div>
               );
             })}
           </div>

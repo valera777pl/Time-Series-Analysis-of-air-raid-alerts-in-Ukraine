@@ -359,9 +359,102 @@ body::after {
 
 .dashboard {
   padding: var(--space-xl);
-  max-width: 1440px;
+  max-width: 1720px; /* expanded to fit sidebar comfortably */
   margin: 0 auto;
   min-height: calc(100vh - 140px);
+}
+
+.dashboard-layout {
+  display: grid;
+  grid-template-columns: 1fr 500px; /* 500px matches the live map width */
+  gap: var(--space-xl);
+  align-items: start;
+}
+
+.dashboard-main-content {
+  min-width: 0; /* prevents flex/grid layout blowout */
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xl);
+}
+
+.dashboard-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xl);
+  position: sticky;
+  top: 90px; /* sticks below the header */
+}
+
+.live-map-card {
+  height: 480px;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0 !important;
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  box-shadow: var(--shadow-md);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.live-map-container {
+  flex: 1;
+  width: 100%;
+  height: 380px;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: #000;
+  border: 1px solid var(--border-subtle);
+}
+
+.live-map-container iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+}
+
+@media (max-width: 1280px) {
+  .dashboard-layout {
+    grid-template-columns: 1fr;
+  }
+  .dashboard-sidebar {
+    position: static;
+  }
+}
+
+/* Custom Instant Tooltip for Live Monitor */
+.live-dot-wrapper {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+}
+
+.live-tooltip {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #0c1021;
+  border: 1px solid var(--accent-blue-border);
+  color: var(--text-primary);
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  font-size: 0.75rem;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--transition-fast) ease;
+  z-index: 1000;
+  box-shadow: var(--shadow-lg), 0 0 15px rgba(59, 130, 246, 0.1);
+  font-family: 'Inter', sans-serif;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.live-dot-wrapper:hover .live-tooltip {
+  opacity: 1;
 }
 
 .tab-content {
