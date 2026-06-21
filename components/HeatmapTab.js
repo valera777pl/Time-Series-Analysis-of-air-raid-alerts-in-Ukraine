@@ -29,11 +29,11 @@ function HeatmapGrid({ matrix, dayNames }) {
   const maxVal = Math.max(...matrix.flat(), 1);
 
   const getCellColor = (value) => {
-    if (value === 0) return 'rgba(59, 130, 246, 0.03)';
+    if (value === 0) return 'rgba(255, 98, 0, 0.03)';
     const intensity = value / maxVal;
-    if (intensity < 0.2) return `rgba(59, 130, 246, ${0.08 + intensity * 0.4})`;
-    if (intensity < 0.5) return `rgba(59, 130, 246, ${0.15 + intensity * 0.5})`;
-    if (intensity < 0.75) return `rgba(250, 204, 21, ${0.3 + intensity * 0.4})`;
+    if (intensity < 0.2) return `rgba(255, 98, 0, ${0.08 + intensity * 0.4})`;
+    if (intensity < 0.5) return `rgba(255, 98, 0, ${0.15 + intensity * 0.5})`;
+    if (intensity < 0.75) return `rgba(255, 60, 0, ${0.3 + intensity * 0.4})`;
     return `rgba(239, 68, 68, ${0.4 + intensity * 0.5})`;
   };
 
@@ -218,7 +218,7 @@ export default function HeatmapTab({ meta }) {
                 <Bar
                   dataKey="count"
                   name="Тривоги"
-                  fill="#3b82f6"
+                  fill="var(--accent-orange)"
                   radius={[3, 3, 0, 0]}
                   fillOpacity={0.8}
                 />

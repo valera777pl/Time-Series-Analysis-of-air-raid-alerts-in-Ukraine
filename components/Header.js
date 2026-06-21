@@ -69,13 +69,6 @@ export default function Header({ meta }) {
 
   return (
     <header className="header">
-      <div className="header-logo">
-        <div className="header-logo-icon">🛡️</div>
-        <div>
-          <div className="header-title">Air Raid Alert Analytics</div>
-          <div className="header-subtitle">Аналітика повітряних тривог України</div>
-        </div>
-      </div>
 
       {meta && (
         <div className="live-monitor">

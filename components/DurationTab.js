@@ -168,7 +168,7 @@ export default function DurationTab({ meta }) {
                 <Bar
                   dataKey="count"
                   name="Кількість тривог"
-                  fill="#3b82f6"
+                  fill="var(--accent-orange)"
                   radius={[4, 4, 0, 0]}
                   fillOpacity={0.8}
                 />

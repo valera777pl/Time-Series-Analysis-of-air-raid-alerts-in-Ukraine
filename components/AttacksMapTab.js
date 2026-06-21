@@ -442,7 +442,7 @@ export default function AttacksMapTab({ meta }) {
                 {/* Missile Stats */}
                 {(weaponType === 'all' || weaponType === 'missile') && (
                   <div className="tooltip-row" style={{ fontSize: '12px' }}>
-                    <span className="tooltip-dot" style={{ backgroundColor: '#3b82f6' }} />
+                    <span className="tooltip-dot" style={{ backgroundColor: '#ff6200' }} />
                     <span className="tooltip-label">Ракети:</span>
                     <span className="tooltip-value">
                       {Math.round(aggregatedData.regionStats[hoveredRegion]?.m_l || 0)} / збито {Math.round(aggregatedData.regionStats[hoveredRegion]?.m_d || 0)}
@@ -526,7 +526,7 @@ export default function AttacksMapTab({ meta }) {
                     <span style={{ fontWeight: 'bold' }}>{missilesPct}% ({Math.round(totalMissilesD)}/{Math.round(totalMissilesL)})</span>
                   </div>
                   <div className="breakdown-progress-bar">
-                    <div className="progress-fill" style={{ width: `${missilesPct}%`, backgroundColor: '#3b82f6' }} />
+                    <div className="progress-fill" style={{ width: `${missilesPct}%`, backgroundColor: '#ff6200' }} />
                   </div>
                 </div>
               )}

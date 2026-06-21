@@ -233,7 +233,7 @@ export default function TrendTab({ meta }) {
                 const regionKey = selectedRegions[idx];
                 let strokeColor = CHART_COLORS[idx % CHART_COLORS.length];
                 if (regionKey === '_total') {
-                  strokeColor = '#3b82f6'; // Standard blue for All Ukraine
+                  strokeColor = '#ff6200'; // Standard neon orange for All Ukraine
                 } else if (meta?.oblasts) {
                   const oblastIdx = meta.oblasts.indexOf(regionKey);
                   if (oblastIdx !== -1) {
